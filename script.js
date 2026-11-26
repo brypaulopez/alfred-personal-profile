@@ -100,13 +100,18 @@ music.addEventListener("pause", function () {
 
 music.addEventListener("waiting", function () {
     updateMusicPlayer(false, "Loading...");
-    clearAudioWaitTimeout();
-    audioWaitTimeout = window.setTimeout(function () {
-        if (music.paused && music.readyState === 0) {
-            markAudioUnavailable();
-        }
-    }, 12000);
+    if (audioWaitTimeout === null) {
+        audioWaitTimeout = window.setTimeout(function () {
+            if (music.readyState === 0 && music.currentTime === 0) {
+                markAudioUnavailable();
+            } else {
+                clearAudioWaitTimeout();
+            }
+        }, 12000);
+    }
 });
+
+music.addEventListener("canplay", clearAudioWaitTimeout);
 
 music.addEventListener("error", function () {
     clearAudioWaitTimeout();
