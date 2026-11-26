@@ -10,6 +10,7 @@ const musicStatus = document.getElementById("music-status");
 // Reset playback preference on every page load.
 let manuallyPaused = false;
 let playbackPending = false;
+let audioWaitTimeout = null;
 
 // Default volume: 35%
 music.volume = 0.35;
@@ -28,6 +29,13 @@ function updateMusicPlayer(isPlaying, status) {
         "aria-label",
         isPlaying ? "Pause music" : "Play music",
     );
+}
+
+function clearAudioWaitTimeout() {
+    if (audioWaitTimeout !== null) {
+        window.clearTimeout(audioWaitTimeout);
+        audioWaitTimeout = null;
+    }
 }
 
 /* =========================================
@@ -75,6 +83,8 @@ musicToggle.addEventListener("click", function () {
 ========================================= */
 
 music.addEventListener("playing", function () {
+    clearAudioWaitTimeout();
+
     if (manuallyPaused) {
         music.pause();
         return;
@@ -90,13 +100,21 @@ music.addEventListener("pause", function () {
 
 music.addEventListener("waiting", function () {
     updateMusicPlayer(false, "Loading...");
+    clearAudioWaitTimeout();
+    audioWaitTimeout = window.setTimeout(function () {
+        if (music.paused && music.readyState === 0) {
+            markAudioUnavailable();
+        }
+    }, 12000);
 });
 
 music.addEventListener("error", function () {
+    clearAudioWaitTimeout();
     markAudioUnavailable();
 });
 
 function markAudioUnavailable() {
+    clearAudioWaitTimeout();
     manuallyPaused = true;
     updateMusicPlayer(false, "Audio Unavailable");
     musicToggle.disabled = true;
