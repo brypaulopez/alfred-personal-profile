@@ -38,6 +38,18 @@ function clearAudioWaitTimeout() {
     }
 }
 
+function startAudioWaitTimeout() {
+    if (audioWaitTimeout !== null) return;
+
+    audioWaitTimeout = window.setTimeout(function () {
+        if (music.readyState === 0 && music.currentTime === 0) {
+            markAudioUnavailable();
+        } else {
+            clearAudioWaitTimeout();
+        }
+    }, 12000);
+}
+
 /* =========================================
    PLAY MUSIC
 ========================================= */
@@ -48,11 +60,13 @@ async function playMusic() {
     }
 
     playbackPending = true;
+    startAudioWaitTimeout();
 
     try {
         await music.play();
     } catch (error) {
         if (error.name === "NotAllowedError") {
+            clearAudioWaitTimeout();
             updateMusicPlayer(false, "Tap to Play");
         } else if (error.name !== "AbortError") {
             markAudioUnavailable();
@@ -69,6 +83,7 @@ async function playMusic() {
 musicToggle.addEventListener("click", function () {
     if (!music.paused || playbackPending) {
         manuallyPaused = true;
+        clearAudioWaitTimeout();
         music.pause();
         removeAutoplayFallback();
         updateMusicPlayer(false, "Paused");
@@ -95,20 +110,14 @@ music.addEventListener("playing", function () {
 });
 
 music.addEventListener("pause", function () {
-    updateMusicPlayer(false, "Paused");
+    if (!musicToggle.disabled) {
+        updateMusicPlayer(false, "Paused");
+    }
 });
 
 music.addEventListener("waiting", function () {
     updateMusicPlayer(false, "Loading...");
-    if (audioWaitTimeout === null) {
-        audioWaitTimeout = window.setTimeout(function () {
-            if (music.readyState === 0 && music.currentTime === 0) {
-                markAudioUnavailable();
-            } else {
-                clearAudioWaitTimeout();
-            }
-        }, 12000);
-    }
+    startAudioWaitTimeout();
 });
 
 music.addEventListener("canplay", clearAudioWaitTimeout);
@@ -121,9 +130,10 @@ music.addEventListener("error", function () {
 function markAudioUnavailable() {
     clearAudioWaitTimeout();
     manuallyPaused = true;
-    updateMusicPlayer(false, "Audio Unavailable");
     musicToggle.disabled = true;
     musicToggle.setAttribute("aria-label", "Audio unavailable");
+    music.pause();
+    updateMusicPlayer(false, "Audio Unavailable");
     removeAutoplayFallback();
 }
 
