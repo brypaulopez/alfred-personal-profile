@@ -1,0 +1,9 @@
+.DS_Store
+**/.DS_Store
+
+# Local-only submission package and previous prepared site
+/submission/
+/student-profile-website/
+
+# Copyrighted song file is kept locally and is not published
+/audio/night-changes.mp3
